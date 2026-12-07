@@ -18,19 +18,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-     - name: Preparar Android SDK
-       uses: android-actions/setup-android@v4
-      with:
-      packages: 'platform-tools'
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Instalar paquetes Android
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses
 
       - name: Instalar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Instalar componentes Android
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Limpiar configuración anterior
         run: rm -f local.properties
