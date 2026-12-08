@@ -1,0 +1,56 @@
+
+name: Relaciones y catalogos DORIS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Inspeccionar relaciones y catalogos
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+
+          db = "app/src/main/assets/doris_seed.db"
+          con = sqlite3.connect(db)
+          cur = con.cursor()
+
+          print("===== RELACIONES ENTRE TABLAS =====")
+          tables = cur.execute("""
+              SELECT name FROM sqlite_master
+              WHERE type='table' AND name NOT LIKE 'sqlite_%'
+              ORDER BY name
+          """).fetchall()
+
+          for (table,) in tables:
+              fks = cur.execute(
+                  f'PRAGMA foreign_key_list("{table}")'
+              ).fetchall()
+              for fk in fks:
+                  print(table, "->", fk[2],
+                        "| columna:", fk[3],
+                        "| destino:", fk[4])
+
+          catalogos = [
+              "articulo", "grupo", "familia", "seccion",
+              "moneda", "proveedor", "cliente",
+              "cuenta_contable", "inventario"
+          ]
+
+          print("\n===== DATOS DE CATALOGOS =====")
+          for table in catalogos:
+              print("\n###", table)
+              rows = cur.execute(
+                  f'SELECT * FROM "{table}" LIMIT 5'
+              ).fetchall()
+              for row in rows:
+                  print(row)
+
+          print("\n===== FIN =====")
+          con.close()
+          PY
