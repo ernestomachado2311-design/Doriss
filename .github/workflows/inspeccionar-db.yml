@@ -1,0 +1,55 @@
+
+name: Inspeccionar base de datos DORIS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Leer estructura SQLite
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+
+          db = "app/src/main/assets/doris_seed.db"
+          con = sqlite3.connect(db)
+          cur = con.cursor()
+
+          print("===== TABLAS Y ESTRUCTURA DORIS =====")
+
+          tables = cur.execute("""
+              SELECT name FROM sqlite_master
+              WHERE type='table'
+              AND name NOT LIKE 'sqlite_%'
+              ORDER BY name
+          """).fetchall()
+
+          for (table,) in tables:
+              print("\\n### TABLA:", table)
+
+              columns = cur.execute(
+                  f'PRAGMA table_info("{table}")'
+              ).fetchall()
+
+              for col in columns:
+                  print(
+                      "COLUMNA:", col[1],
+                      "| TIPO:", col[2],
+                      "| PK:", col[5]
+                  )
+
+              count = cur.execute(
+                  f'SELECT COUNT(*) FROM "{table}"'
+              ).fetchone()[0]
+
+              print("REGISTROS:", count)
+
+          print("\\n===== FIN DE INSPECCION =====")
+          con.close()
+          PY
